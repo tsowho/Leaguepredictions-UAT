@@ -493,7 +493,7 @@ auth.onAuthStateChanged(function(u){ adminUid=(u && !u.isAnonymous)?u.uid:null; 
 
 // ========== CONFIG ==========
 var ADMIN = 'Baba';
-var ADMIN_UID = IS_UAT ? '' : 'V6lCkCrqBYMLiyToRfcOGfMQC3P2'; // Firebase UID of the admin Google account; only this account unlocks admin. On UAT the UID is locked in after the first admin Google sign-in there.
+var ADMIN_UID = IS_UAT ? 'TeXioJGcE4bTyZPNR57JW2RQzfc2' : 'V6lCkCrqBYMLiyToRfcOGfMQC3P2'; // Firebase UID of the admin Google account; only this account unlocks admin. On UAT the UID is locked in after the first admin Google sign-in there.
 function isAdminAuthed(){ return (!!adminUid && (!ADMIN_UID || adminUid===ADMIN_UID)) || (typeof currentPlayer!=='undefined' && currentPlayer==='Muse'); }
 function requireAdminAuth(){ if(ADMIN_UID && !isAdminAuthed()){ alert('Sign in as admin first. Use the Sign in with Google button at the top of the page.'); return false; } return true; }
 // Collapsible panels: remember the user's open/closed choice across re-renders
