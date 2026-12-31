@@ -2033,8 +2033,12 @@ function acceptDuel(id){
   var me=state.chips && state.chips[currentPlayer];
   if(!me||(me.bal||0)<d.ante){ alert('Not enough chips to match the '+d.ante+' ante.'); return; }
   var upd={}; upd['chips/'+currentPlayer]=_chipObj(currentPlayer,-d.ante,-d.ante); upd['duels/'+id]=Object.assign({}, d, { status:'active', acceptedTs:Date.now() });
-  var _ck=db.ref('pl2627/chat').push().key; upd['chat/'+_ck]={ name:'System', sys:'duel', text:'⚔️ DUEL ON: '+currentPlayer+' accepted '+d.from+'’s duel, '+d.ante+' chips for MW'+d.mw, ts:firebase.database.ServerValue.TIMESTAMP };
   db.ref('pl2627').update(upd);
+  // The accepted cue posts separately, under the accepter's own name. Bundled
+  // into the update as a 'System' message it failed chat validation (the name
+  // must be a real player and no extra fields are allowed), and because the
+  // update is atomic it silently cancelled the whole accept.
+  try{ db.ref('pl2627/chat').push({ name:currentPlayer, text:'⚔️ DUEL ON: '+currentPlayer+' accepted '+d.from+'’s duel, '+d.ante+' chips for MW'+d.mw, ts:firebase.database.ServerValue.TIMESTAMP }); }catch(e){}
   render();
 }
 function declineDuel(id){ var d=state.duels && state.duels[id]; if(!d||d.status!=='pending') return; if(d.to!==currentPlayer && currentPlayer!==ADMIN) return; var upd={}; upd['chips/'+d.from]=_chipObj(d.from,d.ante,d.ante); upd['duels/'+id]=Object.assign({}, d, {status:'declined',settledTs:Date.now()}); db.ref('pl2627').update(upd); render(); }
