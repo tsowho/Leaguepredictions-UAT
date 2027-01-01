@@ -4564,19 +4564,31 @@ function syncBerryCoins() {
 // ========== DAILY CLAIM STREAK ==========
 var dailyClaimData = null;
 
+var _claimRef = null;
+var _claimPlayer = null;
 function loadDailyClaim(cb) {
-  if(dailyClaimData) { if(cb) cb(); return; }
-  db.ref('pl2627/loginStreaks/' + currentPlayer).once('value', function(snap) {
-    dailyClaimData = snap.val() || { streak: 0, lastClaim: null };
+  if(!currentPlayer) { if(cb) cb(); return; }
+  if(_claimRef && _claimPlayer === currentPlayer) { if(cb) cb(); return; }
+  if(_claimRef) { _claimRef.off(); _claimRef = null; }
+  _claimPlayer = currentPlayer;
+  // Live listener, not a one-off read: the streak panel and wallet used to
+  // sit on the first copy loaded all session, so they showed stale figures
+  // until a manual refresh. Now any server change updates them at once.
+  _claimRef = db.ref('pl2627/loginStreaks/' + currentPlayer);
+  _claimRef.on('value', function(snap) {
+    var fresh = snap.val() || { streak: 0, lastClaim: null };
     // Migrate: if claimed before totalLoginCoins existed, backfill it
-    if(dailyClaimData.lastClaim && dailyClaimData.totalLoginCoins === undefined) {
-      var s = dailyClaimData.streak || 0;
+    if(fresh.lastClaim && fresh.totalLoginCoins === undefined) {
+      var s = fresh.streak || 0;
       var backfill = 0;
       for(var i = 1; i <= s; i++) { backfill += (i % 7 === 0 ? 6 : 1); }
-      dailyClaimData.totalLoginCoins = backfill;
-      db.ref('pl2627/loginStreaks/' + currentPlayer).set(dailyClaimData);
+      fresh.totalLoginCoins = backfill;
+      db.ref('pl2627/loginStreaks/' + _claimPlayer).set(fresh);
     }
-    if(cb) cb();
+    var changed = JSON.stringify(fresh) !== JSON.stringify(dailyClaimData);
+    dailyClaimData = fresh;
+    if(cb) { var c = cb; cb = null; c(); }
+    if(changed && currentPlayer) render();
   });
 }
 
