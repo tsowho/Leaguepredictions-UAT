@@ -400,7 +400,7 @@ body.theme-light .match-inputs input { background:#eef2f6; }
 <div style="display:flex;gap:6px;padding:8px 14px 0"><button onclick="shareMyPick()" style="flex:1;padding:4px 6px;border-radius:999px;border:1px solid var(--border);background:rgba(29,158,117,.15);color:var(--fg);font-weight:700;cursor:pointer;font-size:11px">⚽ My pick</button> <button onclick="duelFromChat()" style="flex:1;padding:4px 6px;border-radius:999px;border:1px solid var(--border);background:rgba(226,75,74,.15);color:var(--fg);font-weight:700;cursor:pointer;font-size:11px">⚔️ Duel</button></div>
 <div id="mentionBox" style="display:none;margin:6px 14px 0;background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden"></div>
 <div style="display:flex;gap:6px;padding:10px 14px;border-top:1px solid var(--border)">
-<input type="text" id="floatingChatInput" oninput="mentionAuto(this);chatTyping()" placeholder="Type a message..." style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--input-bg);color:var(--fg);font-size:13px" maxlength="300" onkeydown="if(event.key==='Enter')sendFloatingChat()" />
+<input type="text" id="floatingChatInput" oninput="mentionAuto(this);chatTyping()" placeholder="Type a message..." style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--input-bg);color:var(--fg);font-size:13px" maxlength="750" onkeydown="if(event.key==='Enter')sendFloatingChat()" />
 <button class="btn-save" onclick="sendFloatingChat()" style="margin-left:0">Send</button>
 </div>
 </div>
@@ -5624,7 +5624,7 @@ window.deleteChatMsg=function(key){ if(currentPlayer!==ADMIN && currentPlayer!==
 var chatEditingKey=null, chatEditDraft=null, chatEditError=null;
 window.startEditChat=function(key){ var m=chatMessages.filter(function(x){return x.key===key;})[0]; if(!m || m.name!==currentPlayer) return; if(Date.now()-m.ts>300000) return; chatEditingKey=key; chatEditDraft=m.text||''; chatEditError=null; renderFloatingChat(true); var ta=document.getElementById('chatEditText'); if(ta){ ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } };
 window.cancelEditChat=function(){ chatEditingKey=null; chatEditDraft=null; chatEditError=null; renderFloatingChat(true); };
-window.saveEditChat=function(key){ var m=chatMessages.filter(function(x){return x.key===key;})[0]; if(!m){ window.cancelEditChat(); return; } var ta=document.getElementById('chatEditText'); var raw=ta?ta.value:(chatEditDraft||''); chatEditDraft=raw; var text=raw.trim(); if(Date.now()-m.ts>300000){ chatEditError='The 5 minute edit window has closed.'; renderFloatingChat(true); return; } if(!text){ chatEditError='Message cannot be empty.'; renderFloatingChat(true); return; } if(text.length>300){ chatEditError='Message is too long. Keep it to 300 characters.'; renderFloatingChat(true); return; } db.ref('pl2627/chat/'+key).update({text:text, edited:true}).then(function(){ chatEditingKey=null; chatEditDraft=null; chatEditError=null; renderFloatingChat(true); }).catch(function(){ chatEditError='Could not save your edit. Try again.'; renderFloatingChat(true); }); };
+window.saveEditChat=function(key){ var m=chatMessages.filter(function(x){return x.key===key;})[0]; if(!m){ window.cancelEditChat(); return; } var ta=document.getElementById('chatEditText'); var raw=ta?ta.value:(chatEditDraft||''); chatEditDraft=raw; var text=raw.trim(); if(Date.now()-m.ts>300000){ chatEditError='The 5 minute edit window has closed.'; renderFloatingChat(true); return; } if(!text){ chatEditError='Message cannot be empty.'; renderFloatingChat(true); return; } if(text.length>750){ chatEditError='Message is too long. Keep it to 750 characters.'; renderFloatingChat(true); return; } db.ref('pl2627/chat/'+key).update({text:text, edited:true}).then(function(){ chatEditingKey=null; chatEditDraft=null; chatEditError=null; renderFloatingChat(true); }).catch(function(){ chatEditError='Could not save your edit. Try again.'; renderFloatingChat(true); }); };
 var chatEmojiOpen=null;
 window.toggleEmojiPicker=function(key){ chatEmojiOpen=(chatEmojiOpen===key?null:key); renderFloatingChat(true); };
 window.reactChat=function(key,emoji){ chatEmojiOpen=null; if(!currentPlayer) return; var ref=db.ref('pl2627/chat/'+key+'/reactions/'+emoji+'/'+currentPlayer); ref.once('value').then(function(snap){ if(snap.exists()) ref.remove(); else ref.set(true); }); };
@@ -5694,7 +5694,7 @@ window.shareMyPick=function(){
   var lines=ms.filter(function(m){var pr=preds['m'+m.id]; return pr&&pr.s1!==undefined&&pr.s2!==undefined;}).map(function(m){var pr=preds['m'+m.id]; return m.home+' '+pr.s1+'-'+pr.s2+' '+m.away;});
   if(!lines.length){ alert('No picks saved for MW'+mw+' yet. Predict first, then share.'); return; }
   var text='⚽ My MW'+mw+' picks: '+lines.join(' · ');
-  if(text.length>300) text=text.slice(0,297)+'...';
+  if(text.length>750) text=text.slice(0,747)+'...';
   // Once a day guard (Europe/London day): one My pick post per player per day, checked against the live chat in Firebase so it holds across devices.
   var dayFmt=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'});
   var todayStr=dayFmt.format(new Date());
@@ -5715,7 +5715,7 @@ window.createChatPoll=function(){
   var a=prompt('Option 1?'); if(!a) return;
   var b=prompt('Option 2?'); if(!b) return;
   var text='📊 POLL: '+q.trim()+' | ❤️ '+a.trim()+' | 👍 '+b.trim()+' | Tap 😀 and react to vote';
-  if(text.length>300) text=text.slice(0,297)+'...';
+  if(text.length>750) text=text.slice(0,747)+'...';
   db.ref('pl2627/chat').push({name:currentPlayer,text:text,ts:firebase.database.ServerValue.TIMESTAMP});
 };
 
