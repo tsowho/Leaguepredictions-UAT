@@ -4599,19 +4599,25 @@ function getYesterdayStr() {
 window.claimDaily = function() {
   var today = getTodayStr();
   if(dailyClaimData && dailyClaimData.lastClaim === today) return;
-  
-  var yesterday = getYesterdayStr();
-  var newStreak = 1;
-  if(dailyClaimData && dailyClaimData.lastClaim === yesterday) {
-    newStreak = (dailyClaimData.streak || 0) + 1;
-  }
-  
-  var prevTotal = (dailyClaimData ? dailyClaimData.totalLoginCoins : 0) || 0;
-  var todayReward = getLoginBonus(newStreak);
-  dailyClaimData = { streak: newStreak, lastClaim: today, totalLoginCoins: prevTotal + todayReward };
-  db.ref('pl2627/loginStreaks/' + currentPlayer).set(dailyClaimData);
-  syncBerryCoins();
-  render();
+  // Always claim from a fresh read of the server record. The old code wrote
+  // from the copy loaded once when the page opened; a stale or empty copy
+  // silently overwrote the player's real login total (Baba lost 112 coins
+  // this way on 1 Jan 2027). A claim must never lower the stored total.
+  db.ref('pl2627/loginStreaks/' + currentPlayer).once('value', function(snap) {
+    var rec = snap.val() || { streak: 0, lastClaim: null, totalLoginCoins: 0 };
+    if(rec.lastClaim === today) { dailyClaimData = rec; render(); return; }
+    var prevTotal = rec.totalLoginCoins || 0;
+    if(rec.lastClaim && rec.totalLoginCoins === undefined) {
+      var s0 = rec.streak || 0; prevTotal = 0;
+      for(var i = 1; i <= s0; i++) { prevTotal += (i % 7 === 0 ? 6 : 1); }
+    }
+    var yesterday = getYesterdayStr();
+    var newStreak = (rec.lastClaim === yesterday) ? (rec.streak || 0) + 1 : 1;
+    dailyClaimData = { streak: newStreak, lastClaim: today, totalLoginCoins: prevTotal + getLoginBonus(newStreak) };
+    db.ref('pl2627/loginStreaks/' + currentPlayer).set(dailyClaimData);
+    syncBerryCoins();
+    render();
+  });
 };
 
 function loginStreakHTML() {
